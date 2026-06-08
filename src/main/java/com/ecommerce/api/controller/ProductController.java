@@ -2,17 +2,24 @@ package com.ecommerce.api.controller;
 
 import com.ecommerce.api.constant.ApiConstants;
 import com.ecommerce.api.dto.request.ProductRequest;
+import com.ecommerce.api.dto.request.ProductSearchRequest;
 import com.ecommerce.api.dto.response.ApiResponse;
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.service.ProductService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.Explode;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.enums.ParameterStyle;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.Parameters;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -30,23 +37,19 @@ public class ProductController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
-        
+
         Page<ProductResponse> products = productService.getAllProducts(page, size, sortBy, direction);
         return ResponseEntity.ok(ApiResponse.success(products, ApiConstants.PRODUCT_RETRIEVED));
     }
 
     @GetMapping("/search")
+    @Parameters({
+            @Parameter(name = "categoryIds", description = "Category IDs separated by commas", in = ParameterIn.QUERY, example = "1,2", style = ParameterStyle.FORM, explode = Explode.FALSE, array = @ArraySchema(schema = @Schema(type = "integer", format = "int64")))
+    })
     public ResponseEntity<ApiResponse<Page<ProductResponse>>> searchProducts(
-            @RequestParam(required = false) String name,
-            @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String direction) {
-        
-        Page<ProductResponse> products = productService.getFilteredProducts(name, categoryId, minPrice, maxPrice, page, size, sortBy, direction);
+            @ParameterObject @ModelAttribute ProductSearchRequest request) {
+
+        Page<ProductResponse> products = productService.getFilteredProducts(request);
         return ResponseEntity.ok(ApiResponse.success(products, ApiConstants.PRODUCT_RETRIEVED));
     }
 

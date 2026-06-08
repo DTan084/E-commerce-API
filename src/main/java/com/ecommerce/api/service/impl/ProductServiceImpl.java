@@ -1,6 +1,7 @@
 package com.ecommerce.api.service.impl;
 
 import com.ecommerce.api.dto.request.ProductRequest;
+import com.ecommerce.api.dto.request.ProductSearchRequest;
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Category;
 import com.ecommerce.api.entity.Product;
@@ -8,19 +9,16 @@ import com.ecommerce.api.exception.ResourceNotFoundException;
 import com.ecommerce.api.mapper.ProductMapper;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
+import com.ecommerce.api.repository.ProductSearchRepository;
 import com.ecommerce.api.service.ProductService;
-import com.ecommerce.api.specification.ProductSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -30,13 +28,16 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
+    private final ProductSearchRepository productSearchRepository;
 
     public ProductServiceImpl(ProductRepository productRepository, 
                               CategoryRepository categoryRepository, 
-                              ProductMapper productMapper) {
+                              ProductMapper productMapper,
+                              ProductSearchRepository productSearchRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productMapper = productMapper;
+        this.productSearchRepository = productSearchRepository;
     }
 
     @Override
@@ -55,19 +56,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductResponse> getFilteredProducts(String name, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice, int page, int size, String sortBy, String direction) {
-        log.info("Filtering products - Name: {}, CategoryId: {}, MinPrice: {}, MaxPrice: {}", name, categoryId, minPrice, maxPrice);
-
-        Sort sort = direction.equalsIgnoreCase(Sort.Direction.ASC.name()) ? 
-                Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        Specification<Product> spec = Specification.where(ProductSpecification.hasName(name))
-                .and(ProductSpecification.hasCategoryId(categoryId))
-                .and(ProductSpecification.priceBetween(minPrice, maxPrice));
-
-        return productRepository.findAll(spec, pageable)
-                .map(productMapper::toResponse);
+    public Page<ProductResponse> getFilteredProducts(ProductSearchRequest request) {
+        log.info("Filtering products - Name: {}, CategoryIds: {}, MinPrice: {}, MaxPrice: {}",
+                request.getName(), request.getCategoryIds(),
+                request.getMinPrice(), request.getMaxPrice());
+        return productSearchRepository.search(request);
     }
 
     @Override

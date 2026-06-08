@@ -31,7 +31,7 @@
 ### 🛍️ Product Management (Admin)
 - Full CRUD operations for Products and Categories
 - **Soft Delete**: Products and Categories are never permanently removed — marked as `deleted = true` via Hibernate `@SQLDelete` and `@Where`
-- **Advanced Search & Filter**: Dynamic queries using JPA Specification API
+- **Advanced Search & Filter**: Dynamic read queries using jOOQ
   - Filter by: product name, category, min price, max price
 - Pagination and multi-field sorting
 
@@ -64,7 +64,7 @@
 | Framework | Spring Boot 3.2.5 |
 | Web | Spring Web (RESTful API) |
 | Security | Spring Security 6 + JWT (jjwt 0.11.5) |
-| Data | Spring Data JPA + Hibernate |
+| Data | Spring Data JPA + Hibernate for CRUD, jOOQ for dynamic search |
 | Validation | Jakarta Bean Validation (JSR-303) |
 | Database | MySQL 8.0 |
 | API Docs | SpringDoc OpenAPI 2.5.0 (Swagger UI) |
@@ -108,7 +108,7 @@ src/main/java/com/ecommerce/api/
 │
 ├── mapper/                 # Entity ↔ DTO conversion (4 mappers)
 ├── model/enums/            # Role, OrderStatus
-├── repository/             # Spring Data JPA repositories
+├── repository/             # Spring Data JPA repositories + jOOQ search
 ├── security/               # JWT infrastructure
 │   ├── JwtTokenProvider           # Token generation & validation
 │   ├── JwtAuthenticationFilter    # OncePerRequestFilter
@@ -117,8 +117,6 @@ src/main/java/com/ecommerce/api/
 │
 ├── service/                # Business logic interfaces
 ├── service/impl/           # Business logic implementations
-└── specification/          # JPA Criteria API for dynamic queries
-    └── ProductSpecification
 ```
 
 ---
