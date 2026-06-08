@@ -1,240 +1,175 @@
-# 🛒 E-Commerce RESTful API
+# E-Commerce REST API
 
-> A production-grade, enterprise-standard RESTful API for an E-Commerce platform.  
-> Built with **Java 17**, **Spring Boot 3**, **Spring Security**, **JWT**, and **MySQL**.
+REST API built with Java 17, Spring Boot 3, Spring Security, JWT, MySQL,
+Spring Data JPA, jOOQ, MapStruct, and Flyway.
 
----
+## Highlights
 
-## 📌 Highlights
+- Stateless JWT authentication.
+- Database-driven role-based access control (RBAC).
+- JPA/Hibernate for transactional CRUD.
+- jOOQ runtime DSL for dynamic product search.
+- MapStruct for entity/DTO mapping.
+- Flyway-managed schema with Hibernate validation.
+- Soft deletion for products and categories.
+- OpenAPI documentation through Swagger UI.
 
-| Category | Detail |
-|---|---|
-| **Language** | Java 17 (Pure — no Lombok, no code generation) |
-| **Framework** | Spring Boot 3.2.5 |
-| **Security** | JWT Authentication + Role-Based Access Control |
-| **Database** | MySQL 8.0 with JPA/Hibernate |
-| **API Docs** | Swagger UI (SpringDoc OpenAPI) |
-| **Containerization** | Docker + Docker Compose |
-| **Architecture** | Layered: `Client → DTO Request → Controller → Service → Repository → DB → Entity → Mapper → DTO Response → Client` |
+## RBAC Model
 
----
+Authorization is stored in these tables:
 
-## ✨ Key Features
-
-### 🔐 Authentication & Authorization
-- Stateless JWT-based authentication (Login / Register)
-- Role-Based Access Control: `ROLE_ADMIN` and `ROLE_USER`
-- BCrypt password hashing
-- Custom `JwtAuthenticationFilter` for request validation
-- Global CORS configuration
-
-### 🛍️ Product Management (Admin)
-- Full CRUD operations for Products and Categories
-- **Soft Delete**: Products and Categories are never permanently removed — marked as `deleted = true` via Hibernate `@SQLDelete` and `@Where`
-- **Advanced Search & Filter**: Dynamic read queries using jOOQ
-  - Filter by: product name, category, min price, max price
-- Pagination and multi-field sorting
-
-### 🛒 Shopping Cart
-- Add / Remove items from cart
-- Automatic stock quantity validation
-- Cart is auto-created on first item addition
-
-### 📦 Order Management
-- Checkout flow: validates stock → calculates total → creates order → deducts inventory → clears cart
-- Order history retrieval per user
-- Admin can update order status (`PENDING` → `PAID` → `SHIPPED` → `DELIVERED` → `CANCELLED`)
-
-### 🏗️ Enterprise Patterns Applied
-- **Layered Architecture**: Controller → Service (Interface + Impl) → Repository
-- **DTO Pattern**: Separate Request/Response DTOs — entities are never exposed to the client
-- **Builder Pattern**: Custom type-safe builders for all JPA entities with inheritance support
-- **Global Exception Handling**: Centralized `@RestControllerAdvice` with standardized `ApiResponse` wrapper
-- **Bean Validation**: Dual-layer validation at both DTO level (API input) and Entity level (data integrity)
-- **Constant Extraction**: All API response messages centralized in `ApiConstants`
-- **Enum Separation**: Business enums (`Role`, `OrderStatus`) in dedicated `model.enums` package
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Runtime | Java 17 |
-| Framework | Spring Boot 3.2.5 |
-| Web | Spring Web (RESTful API) |
-| Security | Spring Security 6 + JWT (jjwt 0.11.5) |
-| Data | Spring Data JPA + Hibernate for CRUD, jOOQ for dynamic search |
-| Validation | Jakarta Bean Validation (JSR-303) |
-| Database | MySQL 8.0 |
-| API Docs | SpringDoc OpenAPI 2.5.0 (Swagger UI) |
-| Build | Maven + Maven Wrapper |
-| Deploy | Docker + Docker Compose |
-
----
-
-## 📂 Project Structure
-
-```
-src/main/java/com/ecommerce/api/
-│
-├── config/                 # Application configuration
-│   ├── SecurityConfig      # Spring Security + CORS + JWT filter chain
-│   ├── OpenApiConfig       # Swagger/OpenAPI with JWT bearer scheme
-│   └── DataInitializer     # Auto-seeds admin, user, categories, products
-│
-├── constant/               # Centralized API response messages
-│   └── ApiConstants
-│
-├── controller/             # REST API endpoints (5 controllers)
-│   ├── AuthController      # POST /api/v1/auth/login, /register
-│   ├── ProductController   # CRUD + /search with filters
-│   ├── CategoryController  # CRUD
-│   ├── CartController      # GET cart, POST add item, DELETE remove item
-│   └── OrderController     # POST checkout, GET history, PUT status
-│
-├── dto/
-│   ├── request/            # Input DTOs with Bean Validation
-│   └── response/           # Output DTOs (ApiResponse, ProductResponse, ...)
-│
-├── entity/                 # JPA Entities with manual Builder pattern
-│   ├── BaseEntity          # Abstract base: id, createdAt, updatedAt, deleted
-│   ├── User, Product, Category, Cart, CartItem, Order, OrderItem
-│
-├── exception/              # Global error handling
-│   ├── GlobalExceptionHandler     # @RestControllerAdvice
-│   ├── ResourceNotFoundException  # 404
-│   └── EcommerceApiException      # Custom business exceptions
-│
-├── mapper/                 # Entity ↔ DTO conversion (4 mappers)
-├── model/enums/            # Role, OrderStatus
-├── repository/             # Spring Data JPA repositories + jOOQ search
-├── security/               # JWT infrastructure
-│   ├── JwtTokenProvider           # Token generation & validation
-│   ├── JwtAuthenticationFilter    # OncePerRequestFilter
-│   ├── JwtAuthenticationEntryPoint # 401 handler
-│   └── CustomUserDetailsService   # Loads user by email
-│
-├── service/                # Business logic interfaces
-├── service/impl/           # Business logic implementations
+```text
+users --< user_roles >-- roles --< role_permissions >-- permissions
 ```
 
----
+One user can have multiple roles. One role can have multiple permissions.
+Spring Security authorities are the union of:
 
-## 🔗 API Endpoints
+- Every role name, such as `ROLE_ADMIN`.
+- Every permission assigned through those roles, such as `PRODUCT_CREATE`.
 
-### Auth
-| Method | Endpoint | Access | Description |
+JWT tokens contain only the user email. Roles and permissions are loaded from
+the database on every authenticated request, so RBAC changes apply without
+issuing a new token.
+
+### System Roles
+
+| Role | Default permissions |
+|---|---|
+| `ROLE_USER` | `CART_READ`, `CART_ITEM_ADD`, `CART_ITEM_REMOVE`, `ORDER_CHECKOUT`, `ORDER_HISTORY_READ` |
+| `ROLE_MANAGER` | `PRODUCT_CREATE`, `PRODUCT_UPDATE`, `PRODUCT_DELETE`, `CATEGORY_CREATE`, `CATEGORY_UPDATE`, `CATEGORY_DELETE`, `ORDER_STATUS_UPDATE` |
+| `ROLE_ADMIN` | All permissions |
+
+System roles cannot be renamed or deleted. Custom roles can be managed through
+the administration API.
+
+### Administration Permissions
+
+- `ROLE_READ`
+- `ROLE_CREATE`
+- `ROLE_UPDATE`
+- `ROLE_DELETE`
+- `PERMISSION_READ`
+- `USER_ROLE_READ`
+- `USER_ROLE_ASSIGN`
+
+`ROLE_ADMIN` must retain these permissions, and the last user with
+`ROLE_ADMIN` cannot lose that role.
+
+## Main Endpoints
+
+### Authentication
+
+| Method | Endpoint | Access |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Public |
+| `POST` | `/api/v1/auth/login` | Public |
+
+New accounts receive `ROLE_USER`.
+
+### Products and Categories
+
+Read endpoints are public. Mutations require their matching authority:
+
+| Resource | Create | Update | Delete |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/register` | Public | Register a new user |
-| `POST` | `/api/v1/auth/login` | Public | Login and receive JWT token |
+| Products | `PRODUCT_CREATE` | `PRODUCT_UPDATE` | `PRODUCT_DELETE` |
+| Categories | `CATEGORY_CREATE` | `CATEGORY_UPDATE` | `CATEGORY_DELETE` |
 
-### Products
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/v1/products` | Public | List all products (paginated) |
-| `GET` | `/api/v1/products/{id}` | Public | Get product by ID |
-| `GET` | `/api/v1/products/search` | Public | Search with filters (name, category, price range) |
-| `POST` | `/api/v1/products` | Admin | Create product |
-| `PUT` | `/api/v1/products/{id}` | Admin | Update product |
-| `DELETE` | `/api/v1/products/{id}` | Admin | Soft-delete product |
+Product search:
 
-### Categories
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/v1/categories` | Public | List all categories |
-| `POST` | `/api/v1/categories` | Admin | Create category |
-| `PUT` | `/api/v1/categories/{id}` | Admin | Update category |
-| `DELETE` | `/api/v1/categories/{id}` | Admin | Soft-delete category |
+```text
+GET /api/v1/products/search?name=phone&categoryIds=1,2&minPrice=100&maxPrice=1000
+```
 
-### Cart
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/v1/cart` | User | Get current user's cart |
-| `POST` | `/api/v1/cart/items` | User | Add item to cart |
-| `DELETE` | `/api/v1/cart/items/{productId}` | User | Remove item from cart |
+### Cart and Orders
 
-### Orders
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/api/v1/orders/checkout` | User | Checkout cart → create order |
-| `GET` | `/api/v1/orders/history` | User | Get order history |
-| `PUT` | `/api/v1/orders/{id}/status` | Admin | Update order status |
+| Method | Endpoint | Authority |
+|---|---|---|
+| `GET` | `/api/v1/cart` | `CART_READ` |
+| `POST` | `/api/v1/cart/items` | `CART_ITEM_ADD` |
+| `DELETE` | `/api/v1/cart/items/{productId}` | `CART_ITEM_REMOVE` |
+| `POST` | `/api/v1/orders/checkout` | `ORDER_CHECKOUT` |
+| `GET` | `/api/v1/orders/history` | `ORDER_HISTORY_READ` |
+| `PUT` | `/api/v1/orders/{id}/status` | `ORDER_STATUS_UPDATE` |
 
----
+### RBAC Administration
 
-## 🚀 Getting Started
+Base path: `/api/v1/admin`
 
-### Prerequisites
+| Method | Endpoint | Authority |
+|---|---|---|
+| `GET` | `/permissions` | `PERMISSION_READ` |
+| `GET` | `/roles` | `ROLE_READ` |
+| `POST` | `/roles` | `ROLE_CREATE` |
+| `PUT` | `/roles/{id}` | `ROLE_UPDATE` |
+| `PUT` | `/roles/{id}/permissions` | `ROLE_UPDATE` |
+| `DELETE` | `/roles/{id}` | `ROLE_DELETE` |
+| `GET` | `/users?page=0&size=10` | `USER_ROLE_READ` |
+| `GET` | `/users/{id}/roles` | `USER_ROLE_READ` |
+| `PUT` | `/users/{id}/roles` | `USER_ROLE_ASSIGN` |
+
+Permission names form a fixed catalog. The API does not create or delete
+permissions.
+
+## Database Migrations
+
+Flyway migrations live in `src/main/resources/db/migration`:
+
+- `V1__baseline_schema.sql`: schema before database-driven RBAC.
+- `V2__database_driven_rbac.sql`: RBAC tables, permission seed data, role
+  migration, and removal of `users.role`.
+
+Hibernate uses `ddl-auto=validate`; it does not update the schema.
+
+For an existing pre-Flyway database matching V1, `baseline-on-migrate=true`
+records version 1 and then applies V2. Back up production data before the first
+migration.
+
+## Running Locally
+
+Requirements:
+
 - Java 17+
-- Maven 3.9+
-- MySQL 8.0 (or Docker)
+- MySQL 8.0+
 
-### Option 1 — Docker Compose (Recommended)
+Create the database and update credentials in
+`src/main/resources/application.yml` when needed:
+
+```sql
+CREATE DATABASE ecommerce_db;
+```
+
+Run:
 
 ```bash
-docker-compose up --build -d
+./mvnw spring-boot:run
 ```
 
-This spins up both MySQL and the Spring Boot app. The API will be live at `http://localhost:8080`.
+Swagger UI:
 
-### Option 2 — Run Locally
+```text
+http://localhost:8080/swagger-ui/index.html
+```
 
-1. Start MySQL and create a database:
-   ```sql
-   CREATE DATABASE ecommerce_db;
-   ```
+## Default Accounts
 
-2. Update `src/main/resources/application.yml` if your MySQL credentials differ from the defaults (`root` / `password`).
-
-3. Build and run:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-
----
-
-## 📖 API Documentation (Swagger)
-
-Once the app is running, open:
-
-| Resource | URL |
-|---|---|
-| Swagger UI | http://localhost:8080/swagger-ui/index.html |
-| OpenAPI JSON | http://localhost:8080/v3/api-docs |
-
-**How to authenticate in Swagger UI:**
-1. Call `POST /api/v1/auth/login` with credentials below
-2. Copy the `accessToken` from the response
-3. Click **Authorize** 🔓 → paste: `Bearer <your-token>` → Confirm
-
----
-
-## 🔑 Default Test Accounts
-
-The application auto-seeds these accounts on first startup:
+The initializer creates these development accounts when they do not exist:
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@example.com` | `admin123` |
-| User | `user@example.com` | `user123` |
+| `ROLE_ADMIN` | `admin@example.com` | `admin123` |
+| `ROLE_USER` | `user@example.com` | `user123` |
 
----
+No manager account is created by default.
 
-## 🧪 Build & Verify
+## Verification
 
 ```bash
-# Compile
-./mvnw clean compile
-
-# Run tests
-./mvnw test
-
-# Package as JAR
-./mvnw clean package -DskipTests
-
-# Run the JAR
-java -jar target/api-0.0.1-SNAPSHOT.jar
+./mvnw clean test
+./mvnw clean package
 ```
 
----
+Tests cover Flyway V1-to-V2 migration, signup defaults, authority aggregation
+and reload, permission enforcement, RBAC guards, MapStruct mappings, and jOOQ
+product search.

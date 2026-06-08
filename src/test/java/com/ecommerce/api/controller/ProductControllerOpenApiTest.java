@@ -82,6 +82,23 @@ class ProductControllerOpenApiTest {
         assertEquals(List.of(1L, 2L), requestCaptor.getValue().getCategoryIds());
     }
 
+    @Test
+    void shouldDocumentRbacAdministrationEndpoints() throws Exception {
+        JsonNode paths = objectMapper.readTree(mockMvc.perform(get("/v3/api-docs"))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .path("paths");
+
+        assertTrue(paths.has("/api/v1/admin/permissions"));
+        assertTrue(paths.has("/api/v1/admin/roles"));
+        assertTrue(paths.has("/api/v1/admin/roles/{roleId}"));
+        assertTrue(paths.has("/api/v1/admin/roles/{roleId}/permissions"));
+        assertTrue(paths.has("/api/v1/admin/users"));
+        assertTrue(paths.has("/api/v1/admin/users/{userId}/roles"));
+    }
+
     private JsonNode findParameter(JsonNode parameters, String name) {
         for (JsonNode parameter : parameters) {
             if (name.equals(parameter.path("name").asText())) {
