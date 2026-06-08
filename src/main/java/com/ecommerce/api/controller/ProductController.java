@@ -5,6 +5,7 @@ import com.ecommerce.api.dto.request.ProductRequest;
 import com.ecommerce.api.dto.request.ProductSearchRequest;
 import com.ecommerce.api.dto.response.ApiResponse;
 import com.ecommerce.api.dto.response.ProductResponse;
+import com.ecommerce.api.security.Authorities;
 import com.ecommerce.api.service.ProductService;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.Explode;
@@ -60,7 +61,7 @@ public class ProductController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.PRODUCT_CREATE + "')")
     public ResponseEntity<ApiResponse<ProductResponse>> createProduct(@Valid @RequestBody ProductRequest request) {
         ProductResponse product = productService.createProduct(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -68,7 +69,7 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.PRODUCT_UPDATE + "')")
     public ResponseEntity<ApiResponse<ProductResponse>> updateProduct(
             @PathVariable Long id,
             @Valid @RequestBody ProductRequest request) {
@@ -77,7 +78,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.PRODUCT_DELETE + "')")
     public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable Long id) {
         productService.deleteProduct(id);
         return ResponseEntity.ok(ApiResponse.success(null, ApiConstants.PRODUCT_DELETED));

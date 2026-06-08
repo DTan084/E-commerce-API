@@ -4,6 +4,7 @@ import com.ecommerce.api.constant.ApiConstants;
 import com.ecommerce.api.dto.request.CategoryRequest;
 import com.ecommerce.api.dto.response.ApiResponse;
 import com.ecommerce.api.dto.response.CategoryResponse;
+import com.ecommerce.api.security.Authorities;
 import com.ecommerce.api.service.CategoryService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,7 +31,7 @@ public class CategoryController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.CATEGORY_CREATE + "')")
     public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CategoryRequest request) {
         CategoryResponse category = categoryService.createCategory(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -38,7 +39,7 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.CATEGORY_UPDATE + "')")
     public ResponseEntity<ApiResponse<CategoryResponse>> updateCategory(
             @PathVariable Long id,
             @Valid @RequestBody CategoryRequest request) {
@@ -47,7 +48,7 @@ public class CategoryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('" + Authorities.CATEGORY_DELETE + "')")
     public ResponseEntity<ApiResponse<Void>> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
         return ResponseEntity.ok(ApiResponse.success(null, ApiConstants.CATEGORY_DELETED));

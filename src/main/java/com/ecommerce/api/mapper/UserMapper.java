@@ -1,10 +1,12 @@
 package com.ecommerce.api.mapper;
 
 import com.ecommerce.api.dto.request.SignUpDto;
+import com.ecommerce.api.entity.Role;
 import com.ecommerce.api.entity.User;
-import com.ecommerce.api.model.enums.Role;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+
+import java.util.Set;
 
 @Mapper(config = MapperConfig.class)
 public interface UserMapper {
@@ -14,6 +16,6 @@ public interface UserMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "passwordHash", source = "passwordHash")
-    @Mapping(target = "role", source = "role")
-    User toEntity(SignUpDto signUpDto, String passwordHash, Role role);
+    @Mapping(target = "roles", source = "roles")
+    User toEntity(SignUpDto signUpDto, String passwordHash, Set<Role> roles);
 }

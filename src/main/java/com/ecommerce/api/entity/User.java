@@ -1,11 +1,13 @@
 package com.ecommerce.api.entity;
 
-import com.ecommerce.api.model.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -25,10 +27,13 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @NotNull(message = "Role is required")
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Role role;
+    @NotNull(message = "Roles are required")
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "user_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id"))
+    private Set<Role> roles = new LinkedHashSet<>();
 
     public User() {}
 
@@ -38,8 +43,8 @@ public class User extends BaseEntity {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
-    public Role getRole() { return role; }
-    public void setRole(Role role) { this.role = role; }
+    public Set<Role> getRoles() { return roles; }
+    public void setRoles(Set<Role> roles) { this.roles = roles; }
 
     public static Builder builder() { return new Builder(); }
 
@@ -49,6 +54,6 @@ public class User extends BaseEntity {
         public Builder email(String email) { entity.setEmail(email); return this; }
         public Builder passwordHash(String passwordHash) { entity.setPasswordHash(passwordHash); return this; }
         public Builder name(String name) { entity.setName(name); return this; }
-        public Builder role(Role role) { entity.setRole(role); return this; }
+        public Builder roles(Set<Role> roles) { entity.setRoles(roles); return this; }
     }
 }
