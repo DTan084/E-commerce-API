@@ -2,29 +2,21 @@ package com.ecommerce.api.mapper;
 
 import com.ecommerce.api.dto.response.OrderResponse;
 import com.ecommerce.api.entity.Order;
-import org.springframework.stereotype.Component;
+import com.ecommerce.api.entity.OrderItem;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-import java.util.stream.Collectors;
+import java.util.List;
 
-@Component
-public class OrderMapper {
+@Mapper(config = MapperConfig.class)
+public interface OrderMapper {
 
-    public OrderResponse toResponse(Order order) {
-        if (order == null) return null;
+    @Mapping(target = "orderDate", source = "createdAt")
+    OrderResponse toResponse(Order order);
 
-        return new OrderResponse(
-            order.getId(),
-            order.getCreatedAt(),
-            order.getTotalAmount(),
-            order.getStatus(),
-            order.getItems().stream().map(item ->
-                new OrderResponse.OrderItemResponse(
-                    item.getProduct().getId(),
-                    item.getProduct().getName(),
-                    item.getQuantity(),
-                    item.getPriceAtTime()
-                )
-            ).collect(Collectors.toList())
-        );
-    }
+    @Mapping(target = "productId", source = "product.id")
+    @Mapping(target = "productName", source = "product.name")
+    OrderResponse.OrderItemResponse toItemResponse(OrderItem item);
+
+    List<OrderResponse> toResponseList(List<Order> orders);
 }

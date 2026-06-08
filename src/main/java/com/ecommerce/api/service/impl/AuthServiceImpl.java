@@ -6,6 +6,7 @@ import com.ecommerce.api.dto.response.JwtAuthResponse;
 import com.ecommerce.api.model.enums.Role;
 import com.ecommerce.api.entity.User;
 import com.ecommerce.api.exception.EcommerceApiException;
+import com.ecommerce.api.mapper.UserMapper;
 import com.ecommerce.api.repository.UserRepository;
 import com.ecommerce.api.security.JwtTokenProvider;
 import com.ecommerce.api.service.AuthService;
@@ -28,15 +29,18 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserMapper userMapper;
 
     public AuthServiceImpl(AuthenticationManager authenticationManager, 
                            UserRepository userRepository, 
                            PasswordEncoder passwordEncoder, 
-                           JwtTokenProvider jwtTokenProvider) {
+                           JwtTokenProvider jwtTokenProvider,
+                           UserMapper userMapper) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userMapper = userMapper;
     }
 
     @Override
@@ -59,12 +63,8 @@ public class AuthServiceImpl implements AuthService {
             throw new EcommerceApiException(HttpStatus.BAD_REQUEST, "Email already exists");
         }
 
-        User user = User.builder()
-                .name(signUpDto.getName())
-                .email(signUpDto.getEmail())
-                .passwordHash(passwordEncoder.encode(signUpDto.getPassword()))
-                .role(Role.ROLE_USER)
-                .build();
+        String passwordHash = passwordEncoder.encode(signUpDto.getPassword());
+        User user = userMapper.toEntity(signUpDto, passwordHash, Role.ROLE_USER);
 
         userRepository.save(user);
 

@@ -12,6 +12,7 @@ import com.ecommerce.api.mapper.CartMapper;
 import com.ecommerce.api.repository.CartRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.repository.UserRepository;
+import com.ecommerce.api.service.CartPriceCalculator;
 import com.ecommerce.api.service.CartService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,15 +32,18 @@ public class CartServiceImpl implements CartService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final CartMapper cartMapper;
+    private final CartPriceCalculator cartPriceCalculator;
 
     public CartServiceImpl(CartRepository cartRepository, 
                            ProductRepository productRepository, 
                            UserRepository userRepository, 
-                           CartMapper cartMapper) {
+                           CartMapper cartMapper,
+                           CartPriceCalculator cartPriceCalculator) {
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.cartMapper = cartMapper;
+        this.cartPriceCalculator = cartPriceCalculator;
     }
 
     @Override
@@ -69,15 +74,11 @@ public class CartServiceImpl implements CartService {
         if (existingItem.isPresent()) {
             existingItem.get().setQuantity(existingItem.get().getQuantity() + request.getQuantity());
         } else {
-            CartItem newItem = CartItem.builder()
-                    .cart(cart)
-                    .product(product)
-                    .quantity(request.getQuantity())
-                    .build();
+            CartItem newItem = cartMapper.toEntity(request, cart, product);
             cart.getItems().add(newItem);
         }
 
-        return cartMapper.toResponse(cartRepository.save(cart));
+        return toResponse(cartRepository.save(cart));
     }
 
     @Override
@@ -90,7 +91,7 @@ public class CartServiceImpl implements CartService {
         Cart cart = cartRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cart not found for this user"));
         
-        return cartMapper.toResponse(cart);
+        return toResponse(cart);
     }
 
     @Override
@@ -105,6 +106,16 @@ public class CartServiceImpl implements CartService {
 
         cart.getItems().removeIf(item -> item.getProduct().getId().equals(productId));
         
-        return cartMapper.toResponse(cartRepository.save(cart));
+        return toResponse(cartRepository.save(cart));
+    }
+
+    private CartResponse toResponse(Cart cart) {
+        List<CartResponse.CartItemResponse> items = cart.getItems().stream()
+                .map(item -> cartMapper.toItemResponse(
+                        item, cartPriceCalculator.calculateSubTotal(item)))
+                .toList();
+
+        return cartMapper.toResponse(
+                cart, items, cartPriceCalculator.calculateTotal(cart));
     }
 }

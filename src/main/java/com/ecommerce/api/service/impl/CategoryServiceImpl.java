@@ -34,10 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     public CategoryResponse createCategory(CategoryRequest request) {
-        Category category = Category.builder()
-                .name(request.getName())
-                .description(request.getDescription())
-                .build();
+        Category category = categoryMapper.toEntity(request);
         return categoryMapper.toResponse(categoryRepository.save(category));
     }
 
@@ -45,8 +42,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public CategoryResponse updateCategory(Long id, CategoryRequest request) {
         Category category = findCategoryById(id);
-        category.setName(request.getName());
-        category.setDescription(request.getDescription());
+        categoryMapper.updateEntity(request, category);
         return categoryMapper.toResponse(categoryRepository.save(category));
     }
 
