@@ -10,6 +10,7 @@ import com.ecommerce.api.repository.CartRepository;
 import com.ecommerce.api.repository.OrderRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.repository.UserRepository;
+import com.ecommerce.api.service.CartPriceCalculator;
 import com.ecommerce.api.service.OrderService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,17 +31,20 @@ public class OrderServiceImpl implements OrderService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final OrderMapper orderMapper;
+    private final CartPriceCalculator cartPriceCalculator;
 
     public OrderServiceImpl(OrderRepository orderRepository, 
                             CartRepository cartRepository, 
                             UserRepository userRepository, 
                             ProductRepository productRepository, 
-                            OrderMapper orderMapper) {
+                            OrderMapper orderMapper,
+                            CartPriceCalculator cartPriceCalculator) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.orderMapper = orderMapper;
+        this.cartPriceCalculator = cartPriceCalculator;
     }
 
     @Override
@@ -58,18 +61,16 @@ public class OrderServiceImpl implements OrderService {
             throw new EcommerceApiException(HttpStatus.BAD_REQUEST, "Cannot checkout an empty cart");
         }
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
             if (product.getStockQuantity() < item.getQuantity()) {
                 throw new EcommerceApiException(HttpStatus.BAD_REQUEST, "Not enough stock for product: " + product.getName());
             }
-            totalAmount = totalAmount.add(product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
         }
 
         Order order = Order.builder()
                 .user(user)
-                .totalAmount(totalAmount)
+                .totalAmount(cartPriceCalculator.calculateTotal(cart))
                 .status(OrderStatus.PENDING)
                 .build();
 
@@ -102,9 +103,7 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        return orderRepository.findByUserId(user.getId()).stream()
-                .map(orderMapper::toResponse)
-                .collect(Collectors.toList());
+        return orderMapper.toResponseList(orderRepository.findByUserId(user.getId()));
     }
 
     @Override

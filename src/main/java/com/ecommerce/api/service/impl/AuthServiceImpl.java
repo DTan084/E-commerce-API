@@ -3,10 +3,13 @@ package com.ecommerce.api.service.impl;
 import com.ecommerce.api.dto.request.LoginDto;
 import com.ecommerce.api.dto.request.SignUpDto;
 import com.ecommerce.api.dto.response.JwtAuthResponse;
-import com.ecommerce.api.model.enums.Role;
+import com.ecommerce.api.entity.Role;
 import com.ecommerce.api.entity.User;
 import com.ecommerce.api.exception.EcommerceApiException;
+import com.ecommerce.api.mapper.UserMapper;
+import com.ecommerce.api.repository.RoleRepository;
 import com.ecommerce.api.repository.UserRepository;
+import com.ecommerce.api.security.Authorities;
 import com.ecommerce.api.security.JwtTokenProvider;
 import com.ecommerce.api.service.AuthService;
 import org.slf4j.Logger;
@@ -19,6 +22,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
+
 @Service
 public class AuthServiceImpl implements AuthService {
 
@@ -28,15 +33,21 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserMapper userMapper;
+    private final RoleRepository roleRepository;
 
     public AuthServiceImpl(AuthenticationManager authenticationManager, 
                            UserRepository userRepository, 
                            PasswordEncoder passwordEncoder, 
-                           JwtTokenProvider jwtTokenProvider) {
+                           JwtTokenProvider jwtTokenProvider,
+                           UserMapper userMapper,
+                           RoleRepository roleRepository) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userMapper = userMapper;
+        this.roleRepository = roleRepository;
     }
 
     @Override
@@ -59,12 +70,10 @@ public class AuthServiceImpl implements AuthService {
             throw new EcommerceApiException(HttpStatus.BAD_REQUEST, "Email already exists");
         }
 
-        User user = User.builder()
-                .name(signUpDto.getName())
-                .email(signUpDto.getEmail())
-                .passwordHash(passwordEncoder.encode(signUpDto.getPassword()))
-                .role(Role.ROLE_USER)
-                .build();
+        String passwordHash = passwordEncoder.encode(signUpDto.getPassword());
+        Role defaultRole = roleRepository.findByName(Authorities.ROLE_CUSTOMER)
+                .orElseThrow(() -> new IllegalStateException("Default user role is not configured"));
+        User user = userMapper.toEntity(signUpDto, passwordHash, Set.of(defaultRole));
 
         userRepository.save(user);
 

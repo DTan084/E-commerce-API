@@ -4,9 +4,11 @@ import com.ecommerce.api.constant.ApiConstants;
 import com.ecommerce.api.dto.request.CartItemRequest;
 import com.ecommerce.api.dto.response.ApiResponse;
 import com.ecommerce.api.dto.response.CartResponse;
+import com.ecommerce.api.security.Authorities;
 import com.ecommerce.api.service.CartService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,12 +23,14 @@ public class CartController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('" + Authorities.CART_READ_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> getCart(Authentication authentication) {
         CartResponse cart = cartService.getCart(authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(cart, ApiConstants.CART_RETRIEVED));
     }
 
     @PostMapping("/items")
+    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_ADD_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> addToCart(
             Authentication authentication,
             @Valid @RequestBody CartItemRequest request) {
@@ -36,6 +40,7 @@ public class CartController {
     }
 
     @DeleteMapping("/items/{productId}")
+    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_REMOVE_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> removeItem(
             Authentication authentication,
             @PathVariable Long productId) {

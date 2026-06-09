@@ -38,4 +38,5 @@ build/
 .env.local
 docker-compose.override.yml
 *.sql
+!src/main/resources/db/migration/*.sql
 *.sqlite

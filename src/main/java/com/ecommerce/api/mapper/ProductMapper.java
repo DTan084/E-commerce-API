@@ -1,23 +1,39 @@
 package com.ecommerce.api.mapper;
 
+import com.ecommerce.api.dto.request.ProductRequest;
 import com.ecommerce.api.dto.response.ProductResponse;
+import com.ecommerce.api.entity.Category;
 import com.ecommerce.api.entity.Product;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class ProductMapper {
+@Mapper(config = MapperConfig.class)
+public interface ProductMapper {
 
-    public ProductResponse toResponse(Product product) {
-        if (product == null) return null;
+    @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "categoryName", source = "category.name")
+    ProductResponse toResponse(Product product);
 
-        return new ProductResponse(
-            product.getId(),
-            product.getName(),
-            product.getDescription(),
-            product.getPrice(),
-            product.getStockQuantity(),
-            product.getCategory() != null ? product.getCategory().getId() : null,
-            product.getCategory() != null ? product.getCategory().getName() : null
-        );
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    @Mapping(target = "name", source = "request.name")
+    @Mapping(target = "description", source = "request.description")
+    @Mapping(target = "price", source = "request.price")
+    @Mapping(target = "stockQuantity", source = "request.stockQuantity")
+    @Mapping(target = "category", source = "category")
+    Product toEntity(ProductRequest request, Category category);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    @Mapping(target = "name", source = "request.name")
+    @Mapping(target = "description", source = "request.description")
+    @Mapping(target = "price", source = "request.price")
+    @Mapping(target = "stockQuantity", source = "request.stockQuantity")
+    @Mapping(target = "category", source = "category")
+    void updateEntity(ProductRequest request, Category category, @MappingTarget Product product);
 }
