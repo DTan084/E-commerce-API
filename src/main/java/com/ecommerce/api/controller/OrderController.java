@@ -24,14 +24,14 @@ public class OrderController {
     }
 
     @PostMapping("/checkout")
-    @PreAuthorize("hasAuthority('" + Authorities.ORDER_CHECKOUT + "')")
+    @PreAuthorize("hasAuthority('" + Authorities.ORDER_CREATE_OWN + "')")
     public ResponseEntity<ApiResponse<OrderResponse>> checkout(Authentication authentication) {
         OrderResponse order = orderService.checkout(authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(order, ApiConstants.ORDER_PLACED));
     }
 
     @GetMapping("/history")
-    @PreAuthorize("hasAuthority('" + Authorities.ORDER_HISTORY_READ + "')")
+    @PreAuthorize("hasAuthority('" + Authorities.ORDER_READ_OWN + "')")
     public ResponseEntity<ApiResponse<List<OrderResponse>>> getOrderHistory(Authentication authentication) {
         List<OrderResponse> orders = orderService.getOrderHistory(authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(orders, ApiConstants.ORDER_HISTORY_RETRIEVED));

@@ -23,14 +23,14 @@ public class CartController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('" + Authorities.CART_READ + "')")
+    @PreAuthorize("hasAuthority('" + Authorities.CART_READ_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> getCart(Authentication authentication) {
         CartResponse cart = cartService.getCart(authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(cart, ApiConstants.CART_RETRIEVED));
     }
 
     @PostMapping("/items")
-    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_ADD + "')")
+    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_ADD_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> addToCart(
             Authentication authentication,
             @Valid @RequestBody CartItemRequest request) {
@@ -40,7 +40,7 @@ public class CartController {
     }
 
     @DeleteMapping("/items/{productId}")
-    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_REMOVE + "')")
+    @PreAuthorize("hasAuthority('" + Authorities.CART_ITEM_REMOVE_OWN + "')")
     public ResponseEntity<ApiResponse<CartResponse>> removeItem(
             Authentication authentication,
             @PathVariable Long productId) {

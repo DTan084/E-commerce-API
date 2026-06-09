@@ -92,7 +92,7 @@ class RbacAdminServiceImplTest {
 
     @Test
     void shouldRejectUnknownPermission() {
-        Role manager = role(3L, Authorities.ROLE_MANAGER, true);
+        Role manager = role(3L, Authorities.ROLE_CATALOG_MANAGER, true);
         RolePermissionsRequest request = new RolePermissionsRequest();
         request.setPermissionNames(Set.of("UNKNOWN_PERMISSION"));
         when(roleRepository.findById(3L)).thenReturn(Optional.of(manager));
@@ -107,12 +107,12 @@ class RbacAdminServiceImplTest {
     @Test
     void shouldPreventRemovingRoleFromLastAdministrator() {
         Role admin = role(1L, Authorities.ROLE_ADMIN, true);
-        Role userRole = role(2L, Authorities.ROLE_USER, true);
+        Role userRole = role(2L, Authorities.ROLE_CUSTOMER, true);
         User user = user(10L, Set.of(admin));
         UserRolesRequest request = new UserRolesRequest();
-        request.setRoleNames(Set.of(Authorities.ROLE_USER));
+        request.setRoleNames(Set.of(Authorities.ROLE_CUSTOMER));
         when(userRepository.findWithRolesById(10L)).thenReturn(Optional.of(user));
-        when(roleRepository.findByName(Authorities.ROLE_USER)).thenReturn(Optional.of(userRole));
+        when(roleRepository.findByName(Authorities.ROLE_CUSTOMER)).thenReturn(Optional.of(userRole));
         when(userRepository.findUsersByRoleNameForUpdate(Authorities.ROLE_ADMIN))
                 .thenReturn(java.util.List.of(user));
 
@@ -126,18 +126,19 @@ class RbacAdminServiceImplTest {
 
     @Test
     void shouldAssignMultipleExistingRoles() {
-        Role userRole = role(2L, Authorities.ROLE_USER, true);
-        Role managerRole = role(3L, Authorities.ROLE_MANAGER, true);
+        Role userRole = role(2L, Authorities.ROLE_CUSTOMER, true);
+        Role managerRole = role(3L, Authorities.ROLE_CATALOG_MANAGER, true);
         User user = user(11L, Set.of(userRole));
         UserRolesRequest request = new UserRolesRequest();
-        request.setRoleNames(Set.of("USER", "MANAGER"));
+        request.setRoleNames(Set.of("CUSTOMER", "CATALOG_MANAGER"));
         when(userRepository.findWithRolesById(11L)).thenReturn(Optional.of(user));
-        when(roleRepository.findByName(Authorities.ROLE_USER)).thenReturn(Optional.of(userRole));
-        when(roleRepository.findByName(Authorities.ROLE_MANAGER)).thenReturn(Optional.of(managerRole));
+        when(roleRepository.findByName(Authorities.ROLE_CUSTOMER)).thenReturn(Optional.of(userRole));
+        when(roleRepository.findByName(Authorities.ROLE_CATALOG_MANAGER))
+                .thenReturn(Optional.of(managerRole));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertEquals(
-                Set.of(Authorities.ROLE_USER, Authorities.ROLE_MANAGER),
+                Set.of(Authorities.ROLE_CUSTOMER, Authorities.ROLE_CATALOG_MANAGER),
                 service.replaceUserRoles(11L, request).getRoles());
     }
 

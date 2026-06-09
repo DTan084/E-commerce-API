@@ -32,11 +32,11 @@ class AuthServiceImplTest {
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         UserMapper userMapper = Mappers.getMapper(UserMapper.class);
         Role userRole = new Role();
-        userRole.setName(Authorities.ROLE_USER);
+        userRole.setName(Authorities.ROLE_CUSTOMER);
 
         when(userRepository.existsByEmail("user@example.com")).thenReturn(false);
         when(passwordEncoder.encode("raw-password")).thenReturn("encoded-password");
-        when(roleRepository.findByName(Authorities.ROLE_USER)).thenReturn(Optional.of(userRole));
+        when(roleRepository.findByName(Authorities.ROLE_CUSTOMER)).thenReturn(Optional.of(userRole));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AuthServiceImpl service = new AuthServiceImpl(
@@ -52,7 +52,7 @@ class AuthServiceImplTest {
         verify(userRepository).save(org.mockito.ArgumentMatchers.argThat(user ->
                 user.getRoles().equals(java.util.Set.of(userRole))
                         && "encoded-password".equals(user.getPasswordHash())));
-        assertEquals(Authorities.ROLE_USER, userRole.getName());
+        assertEquals(Authorities.ROLE_CUSTOMER, userRole.getName());
         assertNotEquals("raw-password", "encoded-password");
     }
 }

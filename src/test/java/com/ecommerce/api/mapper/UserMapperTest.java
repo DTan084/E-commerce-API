@@ -20,7 +20,7 @@ class UserMapperTest {
         SignUpDto request = new SignUpDto("User", "user@example.com", "raw-password");
 
         Role role = new Role();
-        role.setName(Authorities.ROLE_USER);
+        role.setName(Authorities.ROLE_CUSTOMER);
 
         User user = mapper.toEntity(request, "encoded-password", Set.of(role));
 

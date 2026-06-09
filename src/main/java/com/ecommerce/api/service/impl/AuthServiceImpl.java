@@ -71,7 +71,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String passwordHash = passwordEncoder.encode(signUpDto.getPassword());
-        Role defaultRole = roleRepository.findByName(Authorities.ROLE_USER)
+        Role defaultRole = roleRepository.findByName(Authorities.ROLE_CUSTOMER)
                 .orElseThrow(() -> new IllegalStateException("Default user role is not configured"));
         User user = userMapper.toEntity(signUpDto, passwordHash, Set.of(defaultRole));
 

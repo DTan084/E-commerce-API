@@ -20,7 +20,7 @@ class CustomUserDetailsServiceTest {
     void shouldMergeRolesAndPermissionsWithoutDuplicates() {
         Permission sharedPermission = permission(Authorities.PRODUCT_UPDATE);
         Role admin = role(Authorities.ROLE_ADMIN, sharedPermission);
-        Role manager = role(Authorities.ROLE_MANAGER, sharedPermission);
+        Role manager = role(Authorities.ROLE_CATALOG_MANAGER, sharedPermission);
         User user = User.builder()
                 .email("manager@example.com")
                 .passwordHash("hash")
@@ -35,7 +35,10 @@ class CustomUserDetailsServiceTest {
                 .loadUserByUsername(user.getEmail());
 
         assertEquals(
-                Set.of(Authorities.ROLE_ADMIN, Authorities.ROLE_MANAGER, Authorities.PRODUCT_UPDATE),
+                Set.of(
+                        Authorities.ROLE_ADMIN,
+                        Authorities.ROLE_CATALOG_MANAGER,
+                        Authorities.PRODUCT_UPDATE),
                 userDetails.getAuthorities().stream()
                         .map(authority -> authority.getAuthority())
                         .collect(java.util.stream.Collectors.toSet()));
@@ -43,8 +46,12 @@ class CustomUserDetailsServiceTest {
 
     @Test
     void shouldReloadAuthoritiesFromDatabaseForEveryRequest() {
-        Role userRole = role(Authorities.ROLE_USER, permission(Authorities.CART_READ));
-        Role managerRole = role(Authorities.ROLE_MANAGER, permission(Authorities.PRODUCT_UPDATE));
+        Role userRole = role(
+                Authorities.ROLE_CUSTOMER,
+                permission(Authorities.CART_READ_OWN));
+        Role managerRole = role(
+                Authorities.ROLE_CATALOG_MANAGER,
+                permission(Authorities.PRODUCT_UPDATE));
         User beforeChange = User.builder()
                 .email("user@example.com")
                 .passwordHash("hash")
@@ -66,10 +73,10 @@ class CustomUserDetailsServiceTest {
         UserDetails nextRequest = service.loadUserByUsername("user@example.com");
 
         assertEquals(
-                Set.of(Authorities.ROLE_USER, Authorities.CART_READ),
+                Set.of(Authorities.ROLE_CUSTOMER, Authorities.CART_READ_OWN),
                 authorityNames(firstRequest));
         assertEquals(
-                Set.of(Authorities.ROLE_MANAGER, Authorities.PRODUCT_UPDATE),
+                Set.of(Authorities.ROLE_CATALOG_MANAGER, Authorities.PRODUCT_UPDATE),
                 authorityNames(nextRequest));
     }
 

@@ -94,18 +94,18 @@ class PermissionAuthorizationTest {
                 {"name":"SUPPORT","description":"Support team"}
                 """;
         String permissions = """
-                {"permissionNames":["CART_READ"]}
+                {"permissionNames":["CART_READ_OWN"]}
                 """;
         String roles = """
-                {"roleNames":["ROLE_USER"]}
+                {"roleNames":["ROLE_CUSTOMER"]}
                 """;
 
         return Stream.of(
-                request(get("/api/v1/cart"), Authorities.CART_READ),
-                request(json(post("/api/v1/cart/items"), cartItem), Authorities.CART_ITEM_ADD),
-                request(delete("/api/v1/cart/items/1"), Authorities.CART_ITEM_REMOVE),
-                request(post("/api/v1/orders/checkout"), Authorities.ORDER_CHECKOUT),
-                request(get("/api/v1/orders/history"), Authorities.ORDER_HISTORY_READ),
+                request(get("/api/v1/cart"), Authorities.CART_READ_OWN),
+                request(json(post("/api/v1/cart/items"), cartItem), Authorities.CART_ITEM_ADD_OWN),
+                request(delete("/api/v1/cart/items/1"), Authorities.CART_ITEM_REMOVE_OWN),
+                request(post("/api/v1/orders/checkout"), Authorities.ORDER_CREATE_OWN),
+                request(get("/api/v1/orders/history"), Authorities.ORDER_READ_OWN),
                 request(json(post("/api/v1/products"), product), Authorities.PRODUCT_CREATE),
                 request(json(put("/api/v1/products/1"), product), Authorities.PRODUCT_UPDATE),
                 request(delete("/api/v1/products/1"), Authorities.PRODUCT_DELETE),
